@@ -52,6 +52,7 @@ h1{font:500 32px/1.05 'Bodoni Moda',Georgia,serif;margin:0 0 14px}
 table{border-collapse:collapse;width:100%}td,th{padding:6px 0;border-bottom:1px solid var(--line);font-weight:400;text-align:left;vertical-align:top}
 td.num,th.num{text-align:right;padding-left:12px}
 tfoot td{font-weight:600}h3{font-size:16px;font-weight:600;margin:0 0 4px}
+small.sg{color:var(--act)!important;font-weight:600}.sug{border:1px solid var(--act);border-radius:4px;padding:14px 16px}.sug p{margin:0 0 10px}
 .note{color:var(--mut);font-size:14px;margin:8px 0 0}
 .btns{display:flex;flex-wrap:wrap;gap:8px}.pri{background:var(--wine);border-color:var(--wine);color:#fff;font-weight:600}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:16px 0}
@@ -84,36 +85,39 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ok=v=>typeof v==='number'&&isFinite(v);
 const tl=v=>ok(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' TL':'–';
 const norm=s=>String(s).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘'“”"]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-let conn=null,seq=0,live=false,over={},cat='',open=null,edit=null,busy=false,tt;
+let conn=null,seq=0,live=false,over={},cat='',open=null,edit=null,pre=null,busy=false,tt;
 const IDS=/^[A-Za-z][A-Za-z0-9_]{0,60}$/;
-const clean=(x,id)=>{const p={id,n:typeof x.n==='string'&&x.n?x.n:'Adsız ürün',k:C.hasOwnProperty(x.k)?x.k:'tek'};for(const[f]of F)p[f]=ok(x[f])?x[f]:null;if(ok(x.u))p.u=x.u;if(Array.isArray(x.s))p.s=x.s.filter(i=>Array.isArray(i)&&typeof i[0]==='string'&&ok(i[1]));if(p.s&&!p.s.length)delete p.s;if(typeof x.z==='string')p.z=x.z;return p};
+const clean=(x,id)=>{const p={id,n:typeof x.n==='string'&&x.n?x.n:'Adsız ürün',k:C.hasOwnProperty(x.k)?x.k:'tek'};for(const[f]of F)p[f]=ok(x[f])?x[f]:null;if(ok(x.u))p.u=x.u;if(Array.isArray(x.s))p.s=x.s.filter(i=>Array.isArray(i)&&typeof i[0]==='string'&&ok(i[1]));if(p.s&&!p.s.length)delete p.s;if(typeof x.z==='string')p.z=x.z;if(ok(x.b)&&x.b>0)p.b=x.b;return p};
 const items=()=>Object.values(over).sort((a,b)=>a.n.localeCompare(b.n,'tr'));
 const url=(c,q='')=>`https://firestore.googleapis.com/v1/projects/${c.p}/databases/(default)/documents/liste/${c.k}${q}`;
 async function call(c,q,o={}){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
  try{const r=await fetch(url(c,q),{...o,signal:ac.signal,cache:'no-store'});const j=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error(j.error?.message||'');e.status=r.status;throw e}return j}finally{clearTimeout(t)}}
 const parse=j=>{const o={};for(const id in j.fields||{})if(IDS.test(id))try{o[id]=clean(JSON.parse(j.fields[id].stringValue),id)}catch{}return o};
+const cp=x=>{const q=over[x[2]];return q&&ok(q.e)&&x[3]>0?Math.round(x[1]*q.e/x[3]*100)/100:x[1]};
+const tot=p=>p.s.reduce((a,x)=>a+cp(x),0);
+const sug=p=>{if(!p.s||!ok(p.e))return null;const b=p.b||p.s.reduce((a,x)=>a+x[1],0),n=tot(p);if(Math.abs(n-b)<.5)return null;const o={};for(const f of['e','t','a','h','c'])if(ok(p[f]))o[f]=Math.max(9,Math.round((p[f]*n/b-9)/10)*10+9);return o.e===p.e?null:{o,b,n}};
 function found(){const w=norm($('q').value).split(' ').filter(Boolean),A=[],B=[];
- for(const p of items()){if(cat&&p.k!==cat)continue;const n=norm(p.n);
+ for(const p of items()){if(cat==='oneri'?!sug(p):cat&&p.k!==cat)continue;const n=norm(p.n);
   if(w.every(x=>n.includes(x))){A.push([p]);continue}
   const c=(p.s||[]).find(([t])=>w.every(x=>norm(t).includes(x)));if(c)B.push([p,c[0]])}
  return A.concat(B)}
 function pz(p){const v=['t','a','h','c'].map(f=>p[f]).filter(ok);if(!v.length)return'–';const a=Math.min(...v),b=Math.max(...v);return a===b?tl(a):tl(a)+'+'}
 function form(p){return `<form data-id="${esc(p.id||'')}"><label class="full">Ürün adı<input id="f-n" name="n" required maxlength="120" value="${esc(p.n||'')}"></label>${F.map(([f,l])=>`<label>${l}<input id="f-${f}" name="${f}" inputmode="decimal" value="${ok(p[f])?String(p[f]).replace('.',','):''}"></label>`).join('')}<label>Grup<select id="f-k" name="k">${Object.entries(C).map(([k,l])=>`<option value="${k}"${p.k===k?' selected':''}>${l}</option>`).join('')}</select></label><div class="btns full"><button class="pri">Kaydet</button><button type="button" data-x="cancel">Vazgeç</button>${over[p.id]?`<button type="button" data-x="reset">Ürünü sil</button>`:''}</div></form>`}
-function detail(p){if(edit===p.id)return form(p);let s='';
- if(p.s){const sum=p.s.reduce((a,x)=>a+x[1],0),d=sum-p.e;
- s=`<div><h3>Set içeriği</h3><table><tbody>${p.s.map(x=>`<tr><td>${esc(x[0])}</td><td class="num">${tl(x[1])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Tekil toplam</td><td class="num">${tl(sum)}</td></tr><tr><td>Set fiyatı</td><td class="num">${tl(p.e)}</td></tr>${ok(p.e)&&d>0?`<tr><td>Sette avantaj</td><td class="num">${tl(d)}</td></tr>`:''}</tfoot></table><p class="note">İçerik fiyatları Ağustos 2026 listesindendir.${p.z?' '+esc(p.z):''}</p></div>`}
- return `<div class="d"><div class="btns"><button class="pri" data-x="copy">Fiyatı kopyala</button>${p.s?'<button data-x="copys">İçeriğiyle kopyala</button>':''}${live?'<button data-x="edit">Düzenle</button>':''}</div><div id="cpw"></div><div class="two"><div><h3>Fiyatlar</h3><table>${F.map(([f,l])=>`<tr><td>${l}</td><td class="num">${tl(p[f])}</td></tr>`).join('')}</table>${p.u?`<p class="note">Güncellendi: ${new Date(p.u).toLocaleDateString('tr-TR')}</p>`:''}</div>${s}</div></div>`}
-function render(){const r=found(),all=items();
- $('tabs').innerHTML=[['','Tümü'],...Object.entries(C)].map(([k,l])=>`<button data-k="${k}" aria-pressed="${cat===k}">${l} ${k?all.filter(p=>p.k===k).length:all.length}</button>`).join('');
+function detail(p){if(edit===p.id)return form(pre?{...p,...pre}:p);let s='';const g=sug(p);
+ if(p.s){const sum=tot(p),d=sum-p.e;
+ s=`<div><h3>Set içeriği</h3><table><tbody>${p.s.map(x=>`<tr><td>${esc(x[0])}</td><td class="num">${tl(cp(x))}</td></tr>`).join('')}</tbody><tfoot><tr><td>Tekil toplam</td><td class="num">${tl(sum)}</td></tr><tr><td>Set fiyatı</td><td class="num">${tl(p.e)}</td></tr>${ok(p.e)&&d>0?`<tr><td>Sette avantaj</td><td class="num">${tl(d)}</td></tr>`:''}</tfoot></table><p class="note">İçerik fiyatları tekil ürünlerin güncel site fiyatından gelir.${p.z?' '+esc(p.z):''}</p></div>`}
+ return `<div class="d">${g?`<div class="sug"><h3>Önerilen set fiyatı: ${tl(g.o.e)}</h3><p>İçindeki ürünlerin toplamı ${tl(g.b)} iken ${tl(g.n)} oldu. Setin şu anki fiyatı ${tl(p.e)}.</p>${live?'<div class="btns"><button class="pri" data-x="sugok">Öneriyle düzenle</button><button data-x="sugno">Fiyat böyle kalsın</button></div>':''}</div>`:''}<div class="btns"><button class="pri" data-x="copy">Fiyatı kopyala</button>${p.s?'<button data-x="copys">İçeriğiyle kopyala</button>':''}${live?'<button data-x="edit">Düzenle</button>':''}</div><div id="cpw"></div><div class="two"><div><h3>Fiyatlar</h3><table>${F.map(([f,l])=>`<tr><td>${l}</td><td class="num">${tl(p[f])}</td></tr>`).join('')}</table>${p.u?`<p class="note">Güncellendi: ${new Date(p.u).toLocaleDateString('tr-TR')}</p>`:''}</div>${s}</div></div>`}
+function render(){const all=items(),sn=all.filter(sug).length;if(cat==='oneri'&&!sn)cat='';const r=found();
+ $('tabs').innerHTML=[['','Tümü'],...Object.entries(C),...(sn?[['oneri','Fiyat önerisi']]:[])].map(([k,l])=>`<button data-k="${k}" aria-pressed="${cat===k}">${l} ${k==='oneri'?sn:k?all.filter(p=>p.k===k).length:all.length}</button>`).join('');
  $('cnt').textContent=r.length+' ürün';$('add').hidden=!live;$('xl').hidden=!all.length;
  $('new').innerHTML=edit==='new'?form({k:'tek'}):'';
- $('list').innerHTML=r.map(([p,c])=>`<div class="it${open===p.id?' open':''}" data-id="${esc(p.id)}"><button class="row" aria-expanded="${open===p.id}"><span><b>${esc(p.n)}</b>${c?`<small>İçinde: ${esc(c)}</small>`:''}</span><span class="num s">${tl(p.e)}</span><span class="num p">${pz(p)}</span></button>${open===p.id?detail(p):''}</div>`).join('')||'<p>Bu aramayla eşleşen ürün yok. Daha kısa bir kelime dene.</p>'}
+ $('list').innerHTML=r.map(([p,c])=>`<div class="it${open===p.id?' open':''}" data-id="${esc(p.id)}"><button class="row" aria-expanded="${open===p.id}"><span><b>${esc(p.n)}</b>${sug(p)?`<small class="sg">Önerilen set fiyatı: ${tl(sug(p).o.e)}</small>`:''}${c?`<small>İçinde: ${esc(c)}</small>`:''}</span><span class="num s">${tl(p.e)}</span><span class="num p">${pz(p)}</span></button>${open===p.id?detail(p):''}</div>`).join('')||'<p>Bu aramayla eşleşen ürün yok. Daha kısa bir kelime dene.</p>'}
 function toast(m,undo){clearTimeout(tt);const t=$('toast');t.textContent='';const s=document.createElement('span');s.textContent=m;t.append(s);
  if(undo){const b=document.createElement('button');b.textContent='Geri al';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}t.hidden=false;tt=setTimeout(()=>t.hidden=true,undo?9000:3500)}
 async function put(id,body,msg,undoable=true){if(busy||!conn)return;busy=true;seq++;const prev=over[id];
  try{await call(conn,'?updateMask.fieldPaths='+id+'&currentDocument.exists=true',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:body?{[id]:{stringValue:JSON.stringify(body)}}:{}})});
-  if(body)over[id]=clean(body,id);else delete over[id];if(!undoable&&edit){}else edit=null;seq++;busy=false;keep();if(!edit)render();toast(msg,undoable?()=>put(id,prev||null,'Geri alındı',false):null)}
+  if(body)over[id]=clean(body,id);else delete over[id];if(!undoable&&edit){}else{edit=null;pre=null}seq++;busy=false;keep();const sc=body&&!body.s?items().filter(q=>q.s&&q.s.some(x=>x[2]===id)&&sug(q)).length:0;if(sc&&undoable)msg+='. '+sc+' set için fiyat önerisi var';if(!edit)render();toast(msg,undoable?()=>put(id,prev||null,'Geri alındı',false):null)}
  catch(e){seq++;busy=false;toast(e.status===403?'Kaydedilmedi: Firebase kuralları izin vermiyor.':'Kaydedilemedi. Bağlantını kontrol edip tekrar dene.')}}
 async function copy(p,full){const x=p.n+'\n'+(full?p.s.map(i=>'• '+i[0]).join('\n')+'\n':'')+'Fiyat: '+tl(p.e);
  try{await navigator.clipboard.writeText(x);toast('Kopyalandı')}catch{const w=$('cpw');w.innerHTML='<textarea id="cp" aria-label="Kopyalanacak metin" readonly></textarea>';$('cp').value=x;$('cp').select();toast('Metni seçtim, buradan kopyalayabilirsin')}}
@@ -122,15 +126,16 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b&&!edit){cat=b.data
 $('add').onclick=()=>{if(edit)return toast('Önce düzenlemeyi kaydet ya da vazgeç.');edit='new';render();$('f-n').focus()};
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=b.closest('.it'),id=it&&it.dataset.id,x=b.dataset.x;
  if(b.classList.contains('row')){if(edit)return toast('Önce düzenlemeyi kaydet ya da vazgeç.');open=open===id?null:id;render();[...document.querySelectorAll('.it')].find(i=>i.dataset.id===id)?.firstElementChild.focus({preventScroll:true});return}
- if(x==='cancel'){edit=null;return render()}
+ if(x==='cancel'){edit=null;pre=null;return render()}
  const p=items().find(i=>i.id===id);if(!p)return;
- if(x==='copy')copy(p);if(x==='copys')copy(p,1);if(x==='edit'&&edit)return toast('Önce düzenlemeyi kaydet ya da vazgeç.');if(x==='edit'){edit=id;render();$('f-e').focus()}
+ if(x==='sugok'||x==='sugno'){if(edit)return toast('Önce düzenlemeyi kaydet ya da vazgeç.');const g=sug(p);if(!g)return render();if(x==='sugno')return put(id,{...p,b:g.n},'Set fiyatı aynı kaldı');pre=g.o;edit=id;render();return $('f-e').focus()}
+ if(x==='copy')copy(p);if(x==='copys')copy(p,1);if(x==='edit'&&edit)return toast('Önce düzenlemeyi kaydet ya da vazgeç.');if(x==='edit'){pre=null;edit=id;render();$('f-e').focus()}
  if(x==='reset')put(id,null,'Ürün silindi')});
 document.querySelector('main').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={n:f.elements.n.value.trim(),k:f.elements.k.value,u:Date.now()};if(!o.n)return toast('Ürün adı yaz.');
  for(const[k,l]of F){let v=f.elements[k].value.replace(/\s|TL|₺/gi,'');if(!v){o[k]=null;continue}
   if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');
   if(!/^\d+(\.\d{1,2})?$/.test(v)){toast(l+' için geçerli bir fiyat yaz.');return f.elements[k].focus()}o[k]=+v}
- {const old=over[f.dataset.id];put(f.dataset.id||'y'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{...old,...o},'Kaydedildi')}});
+ {const old=over[f.dataset.id];if(old&&old.s&&(pre||o.e!==old.e))o.b=tot(old);put(f.dataset.id||'y'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),{...old,...o},'Kaydedildi')}});
 $('q').addEventListener('focus',()=>{if(edit)toast('Önce düzenlemeyi kaydet ya da vazgeç.')});
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 const keep=()=>LS.set('ayza-'+conn.k,JSON.stringify(over));
