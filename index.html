@@ -181,8 +181,7 @@ function xlsx(S){const te=new TextEncoder(),H='<?xml version="1.0" encoding="UTF
  return new Blob([...P,...C,le([[0x06054b50,4],[0,2],[0,2],[F.length,2],[F.length,2],[cs,4],[off,4],[0,2]])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 $('xl').onclick=()=>{const no=p=>/^p\d+$/.test(p.id)?+p.id.slice(1):1e9,A=items().sort((a,b)=>no(a)-no(b));
  const r=[['NO','ÜRÜN ADI','MALİYET (KDV DAHİL)','ESKİ SATIŞ FİYATI','AYZADİSİL.COM SATIŞ FİYATI (KDV DAHİL)','TRENDYOL SATIŞ FİYATI (KDV DAHİL)','AMAZON SATIŞ FİYATI (KDV DAHİL)','HEPSİBURADA SATIŞ FİYATI (KDV DAHİL)','ÇİÇEKSEPETİ SATIŞ FİYATI (KDV DAHİL)'],...A.map((p,i)=>[i+1,p.n,p.m,p.o,p.e,p.t,p.a,p.h,p.c])];
- const k=[['SET','ÜRÜN İÇERİĞİ','TEKİL FİYAT (AĞUSTOS 2026)']];for(const p of A)for(const x of p.s||[])k.push([p.n,x[0],x[1]]);
- const a=document.createElement('a');a.href=URL.createObjectURL(xlsx([{n:'TÜM ÜRÜNLER',w:[6,48,14,14,20,20,20,20,20],r},{n:'SET İÇERİKLERİ',w:[36,62,20],r:k}]));a.download='Ayza_Fiyat_Listesi_'+new Date().toLocaleDateString('sv')+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Excel indiriliyor')};
+ const a=document.createElement('a');a.href=URL.createObjectURL(xlsx([{n:'TÜM ÜRÜNLER',w:[6,48,14,14,20,20,20,20,20],r}]));a.download='Ayza_Fiyat_Listesi_'+new Date().toLocaleDateString('sv')+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Excel indiriliyor')};
 addEventListener('hashchange',boot);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},30000);
 boot();
 })();</script></body></html>
