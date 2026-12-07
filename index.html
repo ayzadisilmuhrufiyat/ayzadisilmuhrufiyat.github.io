@@ -8,7 +8,8 @@
 /* VOICE quiet working tool  IDEA boutique price ledger in a wine-lined gold-lid box
    PICTURE the list itself, prices large  COLOUR wine, white, gold
    TYPE Bodoni Moda + Figtree  LAYOUT wine search band, then one ruled list */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0d13);--ink:light-dark(#2b0d19,#f6e9ed);--mut:light-dark(#755662,#c3a3ae);--line:light-dark(#ecdfe3,#40242f);--tint:light-dark(#faf3f5,#281520);--wine:light-dark(#5a1230,#4a0f28);--act:light-dark(#7a1b43,#f0a9c2);--gold:#e3c27d}
+:root{color-scheme:light dark;--bg:#fff;--ink:#2b0d19;--mut:#755662;--line:#ecdfe3;--tint:#faf3f5;--wine:#5a1230;--act:#7a1b43;--gold:#e3c27d}
+@media(prefers-color-scheme:dark){:root{--bg:#1b0d13;--ink:#f6e9ed;--mut:#c3a3ae;--line:#40242f;--tint:#281520;--wine:#4a0f28;--act:#f0a9c2}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -74,17 +75,18 @@ label input,label select{display:block;width:100%;height:44px;border:1px solid v
 <div id="list"></div>
 <p class="note" style="padding-bottom:90px">KDV dahil TL. <span id="st" role="status">Yükleniyor…</span> <button id="bk" hidden>Yedek indir</button></p></main>
 <div id="toast" role="status" hidden></div>
-<script>{
+<script>window.onerror=function(m,f,l){var s=document.getElementById('st');if(s)s.textContent='Hata: '+m+' (satır '+l+')'};</script>
+<script>(function(){'use strict';
 const $=i=>document.getElementById(i);
 const F=[['e','Site'],['t','Trendyol'],['a','Amazon'],['h','Hepsiburada'],['c','Çiçeksepeti'],['o','Eski satış fiyatı'],['m','Maliyet']];
 const C={kutu:'Kutular',mini:'Mini setler',tek:'Tekil ürünler'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ok=v=>typeof v==='number'&&isFinite(v);
 const tl=v=>ok(v)?v.toLocaleString('tr-TR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2})+' TL':'–';
-const norm=s=>String(s).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’‘'“”"]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const norm=s=>String(s).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘'“”"]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 let conn=null,seq=0,live=false,over={},cat='',open=null,edit=null,busy=false,tt;
 const IDS=/^[A-Za-z][A-Za-z0-9_]{0,60}$/;
-const clean=(x,id)=>{const p={id,n:typeof x.n==='string'&&x.n?x.n:'Adsız ürün',k:Object.hasOwn(C,x.k)?x.k:'tek'};for(const[f]of F)p[f]=ok(x[f])?x[f]:null;if(ok(x.u))p.u=x.u;if(Array.isArray(x.s))p.s=x.s.filter(i=>Array.isArray(i)&&typeof i[0]==='string'&&ok(i[1]));if(p.s&&!p.s.length)delete p.s;if(typeof x.z==='string')p.z=x.z;return p};
+const clean=(x,id)=>{const p={id,n:typeof x.n==='string'&&x.n?x.n:'Adsız ürün',k:C.hasOwnProperty(x.k)?x.k:'tek'};for(const[f]of F)p[f]=ok(x[f])?x[f]:null;if(ok(x.u))p.u=x.u;if(Array.isArray(x.s))p.s=x.s.filter(i=>Array.isArray(i)&&typeof i[0]==='string'&&ok(i[1]));if(p.s&&!p.s.length)delete p.s;if(typeof x.z==='string')p.z=x.z;return p};
 const items=()=>Object.values(over).sort((a,b)=>a.n.localeCompare(b.n,'tr'));
 const url=(c,q='')=>`https://firestore.googleapis.com/v1/projects/${c.p}/databases/(default)/documents/liste/${c.k}${q}`;
 async function call(c,q,o={}){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
@@ -164,4 +166,4 @@ $('go').onclick=async()=>{const m=$('msg'),p=$('pid').value.trim(),f=$('file').f
 $('bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items(),null,1)],{type:'application/json'}));a.download='ayza-fiyat-yedek-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 addEventListener('hashchange',boot);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)load()},30000);
 boot();
-}</script></body></html>
+})();</script></body></html>
